@@ -15,6 +15,7 @@ from .. import const
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
+    from homeassistant.helpers.device_registry import DeviceEntry, DeviceRegistry
 
     from ..coordinator import ChoreOpsDataCoordinator
 
@@ -27,6 +28,43 @@ if TYPE_CHECKING:
 def get_assignee_device_identifier(config_entry: ConfigEntry, assignee_id: str) -> str:
     """Build a config-entry-scoped assignee device identifier."""
     return f"{config_entry.entry_id}_{assignee_id}"
+
+
+def get_assignee_device(
+    device_registry: DeviceRegistry,
+    config_entry: ConfigEntry,
+    assignee_id: str,
+) -> DeviceEntry | None:
+    """Return the assignee device owned by this config entry, if registered.
+
+    Home Assistant 2026.8 added ``async_get_device_by_identifier``, which only
+    returns a device owned by the given config entry. It replaces
+    ``async_get_device(identifiers=...)``, which is deprecated because device
+    identifiers are no longer unique across config entries and stops working in
+    Home Assistant 2027.8. Older cores keep the unscoped lookup; the identifier
+    already embeds the config entry ID.
+
+    Args:
+        device_registry: Home Assistant device registry
+        config_entry: Config entry that owns the assignee device
+        assignee_id: Internal ID (UUID) of the assignee
+
+    Returns:
+        The assignee DeviceEntry, or None if it is not registered
+    """
+    identifier = (
+        const.DOMAIN,
+        get_assignee_device_identifier(config_entry, assignee_id),
+    )
+    get_device_by_identifier = getattr(
+        device_registry, "async_get_device_by_identifier", None
+    )
+    if get_device_by_identifier is not None:
+        device: DeviceEntry | None = get_device_by_identifier(
+            identifier, config_entry.entry_id
+        )
+        return device
+    return device_registry.async_get_device(identifiers={identifier})
 
 
 def create_assignee_device_info(

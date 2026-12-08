@@ -36,7 +36,7 @@ from homeassistant.util import dt as dt_util
 
 from .. import const
 from ..helpers import backup_helpers as bh
-from ..helpers.device_helpers import get_assignee_device_identifier
+from ..helpers.device_helpers import get_assignee_device
 from ..helpers.entity_helpers import (
     extract_user_id_from_entity_unique_id,
     get_item_id_or_raise,
@@ -712,15 +712,8 @@ class SystemManager(BaseManager):
             if policy.is_assignment_participant:
                 continue
 
-            device = device_registry.async_get_device(
-                identifiers={
-                    (
-                        const.DOMAIN,
-                        get_assignee_device_identifier(
-                            self.coordinator.config_entry, user_id
-                        ),
-                    )
-                }
+            device = get_assignee_device(
+                device_registry, self.coordinator.config_entry, user_id
             )
             if not device:
                 continue

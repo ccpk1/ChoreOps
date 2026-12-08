@@ -109,7 +109,9 @@ async def test_remove_conditional_entities_removes_empty_non_assignment_device(
 
     fake_entity_registry = MagicMock()
     fake_device_registry = MagicMock()
-    fake_device_registry.async_get_device.return_value = SimpleNamespace(id="device-1")
+    fake_device_registry.async_get_device_by_identifier.return_value = SimpleNamespace(
+        id="device-1"
+    )
 
     with (
         patch(
@@ -127,14 +129,14 @@ async def test_remove_conditional_entities_removes_empty_non_assignment_device(
     ):
         await manager.remove_conditional_entities(user_ids=[user_id])
 
-    fake_device_registry.async_get_device.assert_called_once_with(
-        identifiers={
-            (
-                const.DOMAIN,
-                get_assignee_device_identifier(coordinator.config_entry, user_id),
-            )
-        }
+    fake_device_registry.async_get_device_by_identifier.assert_called_once_with(
+        (
+            const.DOMAIN,
+            get_assignee_device_identifier(coordinator.config_entry, user_id),
+        ),
+        entry_id,
     )
+    fake_device_registry.async_get_device.assert_not_called()
     fake_device_registry.async_remove_device.assert_called_once_with("device-1")
 
 
@@ -165,7 +167,9 @@ async def test_remove_conditional_entities_keeps_device_with_remaining_entities(
 
     fake_entity_registry = MagicMock()
     fake_device_registry = MagicMock()
-    fake_device_registry.async_get_device.return_value = SimpleNamespace(id="device-1")
+    fake_device_registry.async_get_device_by_identifier.return_value = SimpleNamespace(
+        id="device-1"
+    )
     attached_entity = SimpleNamespace(
         unique_id=f"{entry_id}_{user_id}_helper",
         entity_id="sensor.user_helper",
