@@ -46,7 +46,7 @@ async def _update_all_assignee_device_names(
     """
     from homeassistant.helpers import device_registry as dr
 
-    from .helpers.device_helpers import get_assignee_device_identifier
+    from .helpers.device_helpers import get_assignee_device
 
     # Get coordinator from runtime_data (modern HA pattern)
     coordinator = entry.runtime_data
@@ -63,11 +63,7 @@ async def _update_all_assignee_device_names(
     # Update device name for each assignee
     for assignee_id, assignee_data in coordinator.assignees_data.items():
         assignee_name = assignee_data.get(const.DATA_USER_NAME, "Unknown")
-        device = device_registry.async_get_device(
-            identifiers={
-                (const.DOMAIN, get_assignee_device_identifier(entry, assignee_id))
-            }
-        )
+        device = get_assignee_device(device_registry, entry, assignee_id)
 
         if device:
             new_device_name = f"{assignee_name} ({entry.title})"
