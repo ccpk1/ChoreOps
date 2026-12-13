@@ -5525,6 +5525,8 @@ class ChoreOpsOptionsFlowHandler(config_entries.OptionsFlow):
             # Parse backup data
             backup_data = json.loads(backup_data_str)
 
+            self._set_skip_unload_persist(True)
+
             # Check if backup already has Home Assistant storage format
             if "version" in backup_data and "data" in backup_data:
                 # Already in storage format - restore as-is
@@ -5550,6 +5552,7 @@ class ChoreOpsOptionsFlowHandler(config_entries.OptionsFlow):
             return await self.async_step_init()
 
         except Exception as err:
+            self._set_skip_unload_persist(False)
             const.LOGGER.error("Restore backup failed: %s", err)
             return self.async_abort(reason="unknown")
 
@@ -6014,6 +6017,7 @@ class ChoreOpsOptionsFlowHandler(config_entries.OptionsFlow):
                     const.LOGGER.info("Created safety backup: %s", safety_backup)
 
                     # Restore backup
+                    self._set_skip_unload_persist(True)
                     await self.hass.async_add_executor_job(
                         shutil.copy2, backup_path, storage_path
                     )
@@ -6061,6 +6065,7 @@ class ChoreOpsOptionsFlowHandler(config_entries.OptionsFlow):
                     return self.async_abort(reason="backup_restored")
 
                 except Exception as err:
+                    self._set_skip_unload_persist(False)
                     const.LOGGER.error(
                         "Failed to restore backup %s: %s", backup_filename, err
                     )
@@ -6188,6 +6193,12 @@ class ChoreOpsOptionsFlowHandler(config_entries.OptionsFlow):
 
         return user_ids
 
+    def _set_skip_unload_persist(self, skip: bool = True) -> None:
+        """Toggle unload-persist suppression on the active coordinator."""
+        coordinator = self._get_coordinator()
+        if coordinator:
+            coordinator.set_skip_unload_persist(skip)
+
     def _mark_reload_needed(self):
         """Mark that a reload is needed after the current flow completes.
 
@@ -6226,9 +6237,14 @@ class ChoreOpsOptionsFlowHandler(config_entries.OptionsFlow):
             self.config_entry.entry_id,
         )
         try:
-            await self.hass.config_entries.async_reload(self.config_entry.entry_id)
+            reloaded = await self.hass.config_entries.async_reload(
+                self.config_entry.entry_id
+            )
+            if not reloaded:
+                self._set_skip_unload_persist(False)
             const.LOGGER.debug("Entry reloaded successfully")
         except Exception as err:
+            self._set_skip_unload_persist(False)
             const.LOGGER.error(
                 "Failed to reload config entry after entity changes: %s",
                 err,

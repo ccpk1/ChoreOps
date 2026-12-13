@@ -119,6 +119,7 @@ class ChoreOpsDataCoordinator(DataUpdateCoordinator):
         # Test mode uses 0 debounce to avoid 5-second waits in async_block_till_done()
         self._persist_task: asyncio.Task | None = None
         self._persist_debounce_seconds = 0 if self._test_mode else 5
+        self._skip_unload_persist: bool = False
 
         # System manager for reactive entity registry cleanup (v0.5.0+)
         # Listens to DELETED signals, runs startup safety net
@@ -248,6 +249,22 @@ class ChoreOpsDataCoordinator(DataUpdateCoordinator):
     # -------------------------------------------------------------------------------------
     # Storage
     # -------------------------------------------------------------------------------------
+
+    @property
+    def skip_unload_persist(self) -> bool:
+        """Return True when unload persist should be skipped for a backup restore."""
+        return self._skip_unload_persist
+
+    def set_skip_unload_persist(self, skip: bool = True) -> None:
+        """Toggle unload-persist suppression around backup restoration.
+
+        When enabled, also cancels any pending debounced persist task so a
+        delayed save cannot overwrite a backup file copied to disk.
+        """
+        self._skip_unload_persist = skip
+        if skip and self._persist_task and not self._persist_task.done():
+            self._persist_task.cancel()
+            self._persist_task = None
 
     def _persist(self, immediate: bool = False, enforce_schema: bool = True):
         """Save coordinator data to persistent storage.

@@ -432,9 +432,14 @@ async def async_unload_entry(hass: HomeAssistant, entry: ChoreOpsConfigEntry) ->
     # Access coordinator from runtime_data (modern HA pattern)
     coordinator = entry.runtime_data
     if coordinator:
-        coordinator._persist(immediate=True)  # Unload must be immediate
+        if coordinator.skip_unload_persist:
+            const.LOGGER.debug(
+                "Skipping unload persist to preserve restored backup file"
+            )
+        else:
+            coordinator._persist(immediate=True)  # Unload must be immediate
+            const.LOGGER.debug("Forced immediate persist before unload")
         coordinator.ui_manager.clear_runtime_state()
-        const.LOGGER.debug("Forced immediate persist before unload")
 
     # Clear translation cache to prevent stale translations on reload
     from .helpers.translation_helpers import clear_translation_cache

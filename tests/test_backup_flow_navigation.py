@@ -15,11 +15,15 @@ Reason: Tests specialized backup UI flows not covered by modern integration test
 # pylint: disable=protected-access
 
 from datetime import UTC, datetime
+import json
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 from homeassistant.core import HomeAssistant
 import pytest
 
+from custom_components.choreops import async_unload_entry
+from custom_components.choreops.options_flow import ChoreOpsOptionsFlowHandler
 from tests.helpers import (
     BACKUP_TAG_MANUAL,
     BACKUP_TAG_RECOVERY,
@@ -551,3 +555,79 @@ async def test_backup_delete_options_by_tag_type(
         assert result.get("step_id") == "select_backup_to_delete"
         # The actual delete option visibility logic is tested by the
         # integration's flow implementation based on tag type
+
+
+async def test_unload_entry_respects_skip_unload_persist(
+    hass: HomeAssistant,
+    init_integration,
+) -> None:
+    """Unload persists normally unless suppressed for a backup restore."""
+    config_entry = init_integration
+    coordinator = config_entry.runtime_data
+
+    with (
+        patch.object(coordinator, "_persist") as persist_mock,
+        patch.object(
+            hass.config_entries,
+            "async_unload_platforms",
+            new=AsyncMock(return_value=True),
+        ),
+        patch(
+            "custom_components.choreops.async_unload_services",
+            new=AsyncMock(),
+        ),
+    ):
+        await async_unload_entry(hass, config_entry)
+        persist_mock.assert_called_once_with(immediate=True)
+
+        persist_mock.reset_mock()
+        coordinator.set_skip_unload_persist(True)
+        await async_unload_entry(hass, config_entry)
+        persist_mock.assert_not_called()
+
+
+async def test_restore_backup_from_options_suppresses_unload_persist_and_rolls_back(
+    hass: HomeAssistant,
+    init_integration,
+    tmp_path: Path,
+) -> None:
+    """Backup restore sets skip_unload_persist on success and resets on error."""
+    config_entry = init_integration
+    coordinator = config_entry.runtime_data
+    storage_path = tmp_path / "choreops_data"
+    backup_path = tmp_path / "choreops_data_2026-12-12_10-54-32_config"
+    backup_payload = {
+        "version": 1,
+        "minor_version": 1,
+        "key": "choreops_data",
+        "data": {"users": {}, "chores": {"c1": {"name": "Test"}}},
+    }
+    backup_path.write_text(json.dumps(backup_payload), encoding="utf-8")
+
+    flow = ChoreOpsOptionsFlowHandler(config_entry)
+    flow.hass = hass
+    flow.handler = config_entry.entry_id
+
+    with (
+        patch.object(flow, "_get_scoped_storage_path", return_value=storage_path),
+        patch.object(
+            flow,
+            "async_step_init",
+            new=AsyncMock(return_value={"type": "abort", "reason": "done"}),
+        ),
+    ):
+        await flow._handle_restore_backup_from_options(str(backup_path))
+
+    assert json.loads(storage_path.read_text(encoding="utf-8")) == backup_payload
+    assert coordinator.skip_unload_persist is True
+
+    coordinator.set_skip_unload_persist(False)
+    with (
+        patch.object(flow, "_get_scoped_storage_path", return_value=storage_path),
+        patch("shutil.copy2", side_effect=OSError("disk full")),
+    ):
+        result = await flow._handle_restore_backup_from_options(str(backup_path))
+
+    assert result.get("type") == "abort"
+    assert result.get("reason") == "unknown"
+    assert coordinator.skip_unload_persist is False
