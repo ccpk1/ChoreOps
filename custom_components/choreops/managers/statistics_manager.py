@@ -2797,7 +2797,7 @@ class StatisticsManager(BaseManager):
             const.DATA_CHORE_DUE_DATE
         )
         if isinstance(due_date, str):
-            return due_date[:10] == today_iso
+            return dt_local_date_iso(due_date) == today_iso
 
         return self.coordinator.chore_manager.no_due_date_daily_matches_today(
             chore_info,
