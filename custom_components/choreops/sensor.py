@@ -2976,7 +2976,7 @@ class AssigneeRewardStatusSensor(ChoreOpsCoordinatorEntity, SensorEntity):
         # Get current period keys
         now_local = dt_now_local()
         today_local_iso = dt_today_local().isoformat()
-        week_local_iso = now_local.strftime("%Y-W%V")
+        week_local_iso = now_local.strftime(const.PERIOD_FORMAT_WEEKLY)
         month_local_iso = now_local.strftime("%Y-%m")
         year_local_iso = now_local.strftime("%Y")
 
