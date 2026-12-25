@@ -3011,7 +3011,7 @@ class StatisticsManager(BaseManager):
 
         now_local = dt_now_local()
         today_local_iso = now_local.date().isoformat()
-        week_local_iso = now_local.strftime("%Y-W%V")
+        week_local_iso = now_local.strftime(const.PERIOD_FORMAT_WEEKLY)
         month_local_iso = now_local.strftime("%Y-%m")
         year_local_iso = now_local.strftime("%Y")
 
@@ -3112,7 +3112,7 @@ class StatisticsManager(BaseManager):
         now_local = dt_now_local()
         today_local = now_local.date()
         today_local_iso = today_local.isoformat()
-        week_local_iso = now_local.strftime("%Y-W%V")
+        week_local_iso = now_local.strftime(const.PERIOD_FORMAT_WEEKLY)
         month_local_iso = now_local.strftime("%Y-%m")
         year_local_iso = now_local.strftime("%Y")
 
@@ -3442,7 +3442,7 @@ class StatisticsManager(BaseManager):
 
         now_local = dt_now_local()
         today_local_iso = now_local.date().isoformat()
-        week_local_iso = now_local.strftime("%Y-W%V")
+        week_local_iso = now_local.strftime(const.PERIOD_FORMAT_WEEKLY)
         month_local_iso = now_local.strftime("%Y-%m")
 
         # Aggregate reward stats from all reward_data entries

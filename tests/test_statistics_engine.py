@@ -99,13 +99,22 @@ class TestGetPeriodKeys:
         """Test week key at year end boundary."""
         # Dec 31, 2025 is Wednesday - ISO week 1 of 2026 (week starts Monday)
         keys = stats.get_period_keys(reference_date=date(2025, 12, 31))
-        assert keys[const.PERIOD_WEEKLY] == "2025-W01"
+        assert keys[const.PERIOD_WEEKLY] == "2026-W01"
 
     def test_week_boundary_new_year(self, stats: StatisticsEngine) -> None:
         """Test week key crossing into new year."""
         # Jan 1, 2026 is Thursday - still week 1 of 2026
         keys = stats.get_period_keys(reference_date=date(2026, 1, 1))
         assert keys[const.PERIOD_WEEKLY] == "2026-W01"
+
+    def test_week_spanning_new_year_has_one_key(self, stats: StatisticsEngine) -> None:
+        """Days of one ISO week should share a key across 1 January."""
+        # Monday 2026-12-28 to Sunday 2027-01-03 is week 53 of 2026
+        keys = {
+            stats.get_period_keys(reference_date=day)[const.PERIOD_WEEKLY]
+            for day in (date(2026, 12, 28), date(2027, 1, 1), date(2027, 1, 3))
+        }
+        assert keys == {"2026-W53"}
 
 
 class TestRecordTransaction:
@@ -473,6 +482,22 @@ class TestPruneHistory:
         assert "2026-W03" in data["weekly"]
         assert "2025-W01" not in data["weekly"]
         assert pruned >= 1
+
+    def test_weekly_cutoff_in_early_january_keeps_current_week(
+        self, stats: StatisticsEngine
+    ) -> None:
+        """A cutoff on 1-3 January should not prune newer weeks."""
+        data: dict[str, Any] = {
+            "weekly": {
+                "2027-W05": {"count": 1},  # Current
+                "2026-W52": {"count": 1},  # Older than the cutoff week
+            },
+        }
+
+        # Five weeks before 2027-02-06 is 2027-01-02, in week 53 of 2026
+        stats.prune_history(data, {"weekly": 5}, reference_date=date(2027, 2, 6))
+
+        assert list(data["weekly"]) == ["2027-W05"]
 
     def test_prunes_old_monthly_data(self, stats: StatisticsEngine) -> None:
         """Should remove monthly entries older than retention."""

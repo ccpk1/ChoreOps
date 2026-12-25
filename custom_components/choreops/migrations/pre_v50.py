@@ -4856,7 +4856,10 @@ class PreV50Migrator:
 
                 # Weekly/monthly/yearly DON'T get streak fields
                 for period_key, period_fmt in [
-                    (const.DATA_USER_CHORE_DATA_PERIODS_WEEKLY, "%Y-W%V"),
+                    (
+                        const.DATA_USER_CHORE_DATA_PERIODS_WEEKLY,
+                        const.PERIOD_FORMAT_WEEKLY,
+                    ),
                     (const.DATA_USER_CHORE_DATA_PERIODS_MONTHLY, "%Y-%m"),
                     (const.DATA_USER_CHORE_DATA_PERIODS_YEARLY, "%Y"),
                 ]:
@@ -4896,7 +4899,7 @@ class PreV50Migrator:
                 # --- Migrate period completion and claim counts for this chore ---
                 now_local = dt_now_local()
                 today_iso = now_local.date().isoformat()
-                week_iso = now_local.strftime("%Y-W%V")
+                week_iso = now_local.strftime(const.PERIOD_FORMAT_WEEKLY)
                 month_iso = now_local.strftime("%Y-%m")
                 year_iso = now_local.strftime("%Y")
 

@@ -458,7 +458,7 @@ PERIOD_YEAR_END: Final = "year_end"
 
 # Period Format Strings (single source of truth for StatisticsEngine)
 PERIOD_FORMAT_DAILY: Final = "%Y-%m-%d"
-PERIOD_FORMAT_WEEKLY: Final = "%Y-W%V"
+PERIOD_FORMAT_WEEKLY: Final = "%G-W%V"
 PERIOD_FORMAT_MONTHLY: Final = "%Y-%m"
 PERIOD_FORMAT_YEARLY: Final = "%Y"
 
