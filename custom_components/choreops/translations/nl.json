@@ -171,7 +171,7 @@
             "data": {
               "recurring_frequency": "🔄 Schema: Frequentie",
               "due_date": "📅 Planning: Uiterste inleverdatum (optioneel)",
-              "clear_due_date": "🗑️ Duidelijke vervaldatum",
+              "clear_due_date": "🗑️ Vervaldatum wissen",
               "applicable_days": "📅 Schema: Toepasselijke dagen (optioneel)",
               "chore_due_window_offset": "⏱️ Uiterste betaaldatum: Betaal vóór de uiterste betaaldatum",
               "chore_claim_lock_until_window": "🔒 Is de claim geblokkeerd tot de vervaldatum?",
